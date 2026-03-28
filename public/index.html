@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>EV Digital Twin Control Panel</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #0f172a;
+            color: white;
+            text-align: center;
+        }
+        .card {
+            background: #1e293b;
+            padding: 20px;
+            margin: 15px;
+            border-radius: 12px;
+        }
+        button {
+            padding: 12px;
+            margin: 8px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        input[type=range] {
+            width: 220px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🚗 EV Digital Twin Control Panel</h1>
+
+<div class="card">
+    <button onclick="toggleVehicle()">🚗 Vehicle ON/OFF</button>
+    <button onclick="toggleHeadlight()">💡 Headlight</button>
+    <button onclick="setIndicator('left')">⬅️ Left</button>
+    <button onclick="setIndicator('right')">➡️ Right</button>
+    <button onclick="setIndicator('off')">❌ Indicator OFF</button>
+</div>
+
+<div class="card">
+    <h3>Speed: <span id="speedVal">0</span> km/h</h3>
+    <input type="range" min="0" max="120" value="0" onchange="setSpeed(this.value)">
+</div>
+
+<div class="card">
+    <h3>🌡️ Temperature: <span id="tempVal">30</span> °C</h3>
+    <input type="range" min="25" max="120" value="30" onchange="setTemp(this.value)">
+</div>
+
+<div class="card">
+    <h2>Status: <span id="status">Normal</span></h2>
+</div>
+
+<script>
+let state = {
+    vehicleOn: false,
+    headlight: false,
+    indicator: "off",
+    speed: 0,
+    temperature: 30
+};
+
+// 🚗 Vehicle
+function toggleVehicle() {
+    state.vehicleOn = !state.vehicleOn;
+
+    if (!state.vehicleOn) {
+        state.headlight = false;
+        state.indicator = "off";
+    }
+
+    updateServer();
+    updateUI();
+}
+
+// 💡 Headlight
+function toggleHeadlight() {
+    if (!state.vehicleOn) return alert("Start vehicle first!");
+    state.headlight = !state.headlight;
+    updateServer();
+    updateUI();
+}
+
+// 🔶 Indicator
+function setIndicator(dir) {
+    if (!state.vehicleOn) return alert("Start vehicle first!");
+    state.indicator = dir;
+    updateServer();
+    updateUI();
+}
+
+// 🏎️ Speed
+function setSpeed(val) {
+    state.speed = parseInt(val);
+    document.getElementById("speedVal").innerText = val;
+    updateServer();
+}
+
+// 🌡️ Temperature (MAIN CONTROL 🔥)
+function setTemp(val) {
+    state.temperature = parseFloat(val);
+    document.getElementById("tempVal").innerText = val;
+    updateServer();
+    updateUI();
+}
+
+// 🧠 Status Logic
+function updateUI() {
+    let temp = state.temperature;
+    let status = "Normal";
+
+    if (temp > 80) status = "🔥 Thermal Runaway";
+    else if (temp > 60) status = "⚠️ High Temperature";
+    else if (temp > 40) status = "Heating";
+
+    document.getElementById("status").innerText = status;
+}
+
+// 🔗 Send to server
+async function updateServer() {
+    await fetch('/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state)
+    });
+}
+
+// Initial UI
+updateUI();
+</script>
+
+</body>
+</html>
